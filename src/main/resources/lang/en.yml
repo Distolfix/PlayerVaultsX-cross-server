@@ -1,0 +1,47 @@
+# PlayerVaultsX - English Language File
+# https://docs.adventure.kyori.net/minimessage.html#format
+
+# Color mappings - you can customize these colors
+colorMappings:
+  error: 'red'
+  normal: 'white'
+  info: 'green'
+
+# Title prefix for all messages
+placeholders:
+  title: '<dark_red>[<normal>PlayerVaults<dark_red>]: '
+
+# All plugin messages
+translations:
+  openVault: '<normal>Opening vault <info><vault></info>'
+  openOtherVault: '<normal>Opening vault <info><vault></info> of <info><player></info>'
+  invalidArgs: '<error>Invalid args!'
+  deleteVault: '<normal>Deleted vault <info><vault></info>'
+  deleteOtherVault: '<normal>Deleted vault <info><vault></info> <normal>of <info><player></info>'
+  deleteOtherVaultAll: '<dark_red>Deleted all vaults belonging to <info><player></info>'
+  playerOnly: '<error>Sorry but that can only be run by a player!'
+  mustBeNumber: '<error>You need to specify a valid number.'
+  noPerms: '<error>You don''t have permission for that!'
+  insufficientFunds: '<error>You don''t have enough money for that!'
+  refundAmount: '<normal>You were refunded <info><price></info> for deleting that vault.'
+  costToCreate: '<normal>You were charged <info><price></info> for creating a vault.'
+  costToOpen: '<normal>You were charged <info><price></info> for opening that vault.'
+  vaultDoesNotExist: '<error>That vault does not exist!'
+  clickASign: '<normal>Now click a sign!'
+  notASign: '<error>You must click a sign!'
+  setSign: '<normal>You have successfully set a PlayerVault access sign!'
+  existingVaults: '<normal><player> has vaults: <info><vault></info>'
+  vaultTitle: '<dark_red>Vault #<vault>'
+  openWithSign: '<normal>Opening vault <info><vault></info> of <info><player></info>'
+  noOwnerFound: '<error>Cannot find vault owner: <info><player></info>'
+  convertPluginNotFound: '<error>No converter found for that plugin.'
+  convertComplete: '<normal>Converted <info><count></info> players to PlayerVaults.'
+  convertBackground: '<normal>Conversion has been forked to the background. See console for updates.'
+  locked: '<error>Vaults are currently locked while conversion occurs. Please try again in a moment!'
+  help: '/pv <number>'
+  blockedItem: '<gold><item></gold> <error>is blocked from vaults.'
+  blockedItemWithModelData: '<error>This item is blocked from vaults.'
+  blockedItemWithoutModelData: '<error>This item is blocked from vaults.'
+  blockedItemWithEnchantments: '<error>This item''s enchantments are blocked from vaults.'
+  signsDisabled: '<error>Vault signs are currently disabled.'
+  vaultUpdated: '<normal>This vault has been updated on another server. Please reopen it.'

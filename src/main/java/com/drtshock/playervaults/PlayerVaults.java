@@ -35,7 +35,9 @@ import com.drtshock.playervaults.placeholder.Papi;
 import com.drtshock.playervaults.tasks.Cleanup;
 import com.drtshock.playervaults.util.ComponentDispatcher;
 import com.drtshock.playervaults.util.Permission;
+import com.drtshock.playervaults.vaultmanagement.DatabaseManager;
 import com.drtshock.playervaults.vaultmanagement.EconomyOperations;
+import com.drtshock.playervaults.vaultmanagement.RedisManager;
 import com.drtshock.playervaults.vaultmanagement.VaultManager;
 import com.drtshock.playervaults.vaultmanagement.VaultViewInfo;
 import com.google.gson.Gson;
@@ -155,6 +157,26 @@ public class PlayerVaults extends JavaPlugin {
         DEBUG = getConf().isDebug();
         debug("config", time);
         time = System.currentTimeMillis();
+
+        // Initialize Database and Redis managers
+        if (getConf().getStorage().getStorageType().equalsIgnoreCase("mysql")) {
+            DatabaseManager dbManager = new DatabaseManager(this);
+            if (dbManager.connect()) {
+                getLogger().info("MySQL storage enabled!");
+            } else {
+                getLogger().warning("MySQL storage failed to connect! Falling back to file storage.");
+            }
+        }
+
+        if (getConf().getStorage().getRedis().isEnabled()) {
+            RedisManager redisManager = new RedisManager(this);
+            if (redisManager.connect()) {
+                getLogger().info("Redis synchronization enabled!");
+            } else {
+                getLogger().warning("Redis connection failed! Cross-server sync will not work.");
+            }
+        }
+
         vaultData = new File(this.getDataFolder(), "newvaults");
         Conversion.convert(this);
         new VaultManager(this);
@@ -380,6 +402,15 @@ public class PlayerVaults extends JavaPlugin {
         if (getConf().getPurge().isEnabled()) {
             saveSignsFile();
         }
+
+        // Close database and redis connections
+        if (DatabaseManager.getInstance() != null) {
+            DatabaseManager.getInstance().close();
+        }
+
+        if (RedisManager.getInstance() != null) {
+            RedisManager.getInstance().close();
+        }
     }
 
     @Override
@@ -394,21 +425,32 @@ public class PlayerVaults extends JavaPlugin {
     }
 
     private void loadConfig() {
-        File configYaml = new File(this.getDataFolder(), "config.yml");
-        if (!(new File(this.getDataFolder(), "config.conf").exists()) && configYaml.exists()) {
-            this.config.setFromConfig(this.getLogger(), this.getConfig());
+        // Save default config if it doesn't exist
+        File configFile = new File(this.getDataFolder(), "config.yml");
+        if (!configFile.exists()) {
+            this.saveDefaultConfig();
+        }
+
+        // Handle old .conf file migration
+        File oldConf = new File(this.getDataFolder(), "config.conf");
+        if (oldConf.exists()) {
+            this.getLogger().warning("Found old config.conf file. The plugin now uses config.yml");
+            this.getLogger().warning("Please migrate your settings manually to config.yml");
             try {
-                Files.move(configYaml.toPath(), this.getDataFolder().toPath().resolve("old_unused_config.yml"));
+                Files.move(oldConf.toPath(), this.getDataFolder().toPath().resolve("old_config.conf.backup"));
+                this.getLogger().info("Old config.conf has been renamed to old_config.conf.backup");
             } catch (Exception e) {
-                this.getLogger().log(Level.SEVERE, "Failed to move config for backup: " + e.getMessage());
-                configYaml.deleteOnExit();
+                this.getLogger().log(Level.WARNING, "Failed to rename old config.conf: " + e.getMessage());
             }
         }
 
+        // Load config from YAML
         try {
-            Loader.loadAndSave("config", this.config);
-        } catch (IOException | IllegalAccessException e) {
-            this.getLogger().log(Level.SEVERE, "Could not load config.", e);
+            this.reloadConfig();
+            this.config.loadFromYaml(this.getConfig());
+            this.getLogger().info("Configuration loaded successfully from config.yml");
+        } catch (Exception e) {
+            this.getLogger().log(Level.SEVERE, "Could not load config.yml", e);
         }
 
         // Clear just in case this is a reload.
@@ -452,28 +494,57 @@ public class PlayerVaults extends JavaPlugin {
         }
 
         File lang = new File(this.getDataFolder(), "lang");
-        if (lang.exists()) {
+        if (lang.exists() && !lang.isDirectory()) {
             this.getLogger().warning("There is no clean way for us to migrate your old lang data.");
-            this.getLogger().warning("If you made any customizations, or used another language, you need to migrate the info to the new format in lang.conf");
+            this.getLogger().warning("If you made any customizations, or used another language, you need to migrate the info to the new format in lang/<language>.yml");
             try {
                 Files.move(lang.toPath(), lang.getParentFile().toPath().resolve("old_unused_lang"));
             } catch (Exception e) {
                 this.getLogger().log(Level.SEVERE, "Failed to rename lang folder as it is no longer used: " + e.getMessage());
-                configYaml.deleteOnExit();
             }
         }
 
+        // Create lang directory if it doesn't exist
+        File langDir = new File(this.getDataFolder(), "lang");
+        if (!langDir.exists()) {
+            langDir.mkdirs();
+        }
+
+        // Load language file based on config
+        String languageFile = this.translation.getLanguageFileName();
         try {
-            Path langPath = this.getDataFolder().toPath().resolve("lang.conf");
-            if (Files.exists(langPath)) {
-                List<String> lines = Files.readAllLines(langPath);
-                List<String> updatedLines = new ArrayList<>();
-                lines.forEach(line -> updatedLines.add(line.replaceAll("\\{(vault|player|price|count|item)}", "<$1>")));
-                Files.write(langPath, updatedLines.stream().collect(Collectors.joining("\n")).getBytes());
+            Path langPath = this.getDataFolder().toPath().resolve(languageFile);
+            File langFile = langPath.toFile();
+
+            // If language file doesn't exist, copy from resources
+            if (!langFile.exists()) {
+                this.getLogger().info("Creating language file: " + languageFile);
+                try (var input = this.getClass().getClassLoader().getResourceAsStream(languageFile)) {
+                    if (input != null) {
+                        Files.copy(input, langPath);
+                    } else {
+                        this.getLogger().warning("Language file not found in resources: " + languageFile);
+                        this.getLogger().warning("Falling back to English (en.yml)");
+                        // Try to copy English as fallback
+                        try (var enInput = this.getClass().getClassLoader().getResourceAsStream("lang/en.yml")) {
+                            if (enInput != null) {
+                                Files.copy(enInput, langPath);
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    this.getLogger().log(Level.WARNING, "Failed to copy language file from resources", e);
+                }
             }
-            Loader.loadAndSave("lang", this.translation);
-        } catch (IOException | IllegalAccessException e) {
-            this.getLogger().log(Level.SEVERE, "Could not load lang.", e);
+
+            // Load language from YAML
+            if (langFile.exists()) {
+                YamlConfiguration langConfig = YamlConfiguration.loadConfiguration(langFile);
+                this.translation.loadFromYaml(langConfig);
+                this.getLogger().info("Loaded language: " + this.getConf().getLanguage());
+            }
+        } catch (Exception e) {
+            this.getLogger().log(Level.SEVERE, "Could not load language file: " + languageFile, e);
         }
         this.translation.cleanupMiniMessup();
     }

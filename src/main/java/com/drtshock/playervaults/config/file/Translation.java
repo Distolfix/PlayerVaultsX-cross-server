@@ -171,6 +171,7 @@ public class Translation {
         this.cleanupMiniMessup(this.translations.blockedItemWithoutModelData);
         this.cleanupMiniMessup(this.translations.blockedItemWithEnchantments);
         this.cleanupMiniMessup(this.translations.signsDisabled);
+        this.cleanupMiniMessup(this.translations.vaultUpdated);
         this.cleanupMiniMessup(this.placeholders.title);
         for (Map.Entry<String, String> entry : this.colorMappings.entrySet()) {
             if (entry.getValue().contains("§")) {
@@ -231,13 +232,73 @@ public class Translation {
         private TL blockedItemWithoutModelData = TL.of("<error>This item is blocked from vaults.");
         private TL blockedItemWithEnchantments = TL.of("<error>This item's enchantments are blocked from vaults.");
         private TL signsDisabled = TL.of("<error>Vault signs are currently disabled.");
+        private TL vaultUpdated = TL.of("<normal>This vault has been updated on another server. Please reopen it.");
     }
 
     private Placeholders placeholders = new Placeholders();
     private Translations translations = new Translations();
+    private final PlayerVaults plugin;
 
     public Translation(@NonNull PlayerVaults plugin) {
         TL.plugin = plugin;
+        this.plugin = plugin;
+    }
+
+    public String getLanguageFileName() {
+        String language = plugin.getConf().getLanguage();
+        return "lang/" + language + ".yml";
+    }
+
+    public void loadFromYaml(org.bukkit.configuration.file.YamlConfiguration config) {
+        // Load color mappings
+        if (config.contains("colorMappings")) {
+            this.colorMappings.clear();
+            for (String key : config.getConfigurationSection("colorMappings").getKeys(false)) {
+                this.colorMappings.put(key, config.getString("colorMappings." + key));
+            }
+        }
+
+        // Load placeholders
+        if (config.contains("placeholders.title")) {
+            this.placeholders.title = TL.of(config.getString("placeholders.title"));
+        }
+
+        // Load translations
+        if (config.contains("translations")) {
+            var section = config.getConfigurationSection("translations");
+            this.translations.openVault = TL.of(section.getString("openVault", "<normal>Opening vault <info><vault></info>"));
+            this.translations.openOtherVault = TL.of(section.getString("openOtherVault", "<normal>Opening vault <info><vault></info> of <info><player></info>"));
+            this.translations.invalidArgs = TL.of(section.getString("invalidArgs", "<error>Invalid args!"));
+            this.translations.deleteVault = TL.of(section.getString("deleteVault", "<normal>Deleted vault <info><vault></info>"));
+            this.translations.deleteOtherVault = TL.of(section.getString("deleteOtherVault", "<normal>Deleted vault <info><vault></info> <normal>of <info><player></info>"));
+            this.translations.deleteOtherVaultAll = TL.of(section.getString("deleteOtherVaultAll", "<dark_red>Deleted all vaults belonging to <info><player></info>"));
+            this.translations.playerOnly = TL.of(section.getString("playerOnly", "<error>Sorry but that can only be run by a player!"));
+            this.translations.mustBeNumber = TL.of(section.getString("mustBeNumber", "<error>You need to specify a valid number."));
+            this.translations.noPerms = TL.of(section.getString("noPerms", "<error>You don't have permission for that!"));
+            this.translations.insufficientFunds = TL.of(section.getString("insufficientFunds", "<error>You don't have enough money for that!"));
+            this.translations.refundAmount = TL.of(section.getString("refundAmount", "<normal>You were refunded <info><price></info> for deleting that vault."));
+            this.translations.costToCreate = TL.of(section.getString("costToCreate", "<normal>You were charged <info><price></info> for creating a vault."));
+            this.translations.costToOpen = TL.of(section.getString("costToOpen", "<normal>You were charged <info><price></info> for opening that vault."));
+            this.translations.vaultDoesNotExist = TL.of(section.getString("vaultDoesNotExist", "<error>That vault does not exist!"));
+            this.translations.clickASign = TL.of(section.getString("clickASign", "<normal>Now click a sign!"));
+            this.translations.notASign = TL.of(section.getString("notASign", "<error>You must click a sign!"));
+            this.translations.setSign = TL.of(section.getString("setSign", "<normal>You have successfully set a PlayerVault access sign!"));
+            this.translations.existingVaults = TL.of(section.getString("existingVaults", "<normal><player> has vaults: <info><vault></info>"));
+            this.translations.vaultTitle = TL.of(section.getString("vaultTitle", "<dark_red>Vault #<vault>"));
+            this.translations.openWithSign = TL.of(section.getString("openWithSign", "<normal>Opening vault <info><vault></info> of <info><player></info>"));
+            this.translations.noOwnerFound = TL.of(section.getString("noOwnerFound", "<error>Cannot find vault owner: <info><player></info>"));
+            this.translations.convertPluginNotFound = TL.of(section.getString("convertPluginNotFound", "<error>No converter found for that plugin."));
+            this.translations.convertComplete = TL.of(section.getString("convertComplete", "<normal>Converted <info><count></info> players to PlayerVaults."));
+            this.translations.convertBackground = TL.of(section.getString("convertBackground", "<normal>Conversion has been forked to the background. See console for updates."));
+            this.translations.locked = TL.of(section.getString("locked", "<error>Vaults are currently locked while conversion occurs. Please try again in a moment!"));
+            this.translations.help = TL.of(section.getString("help", "/pv <number>"));
+            this.translations.blockedItem = TL.of(section.getString("blockedItem", "<gold><item></gold> <error>is blocked from vaults."));
+            this.translations.blockedItemWithModelData = TL.of(section.getString("blockedItemWithModelData", "<error>This item is blocked from vaults."));
+            this.translations.blockedItemWithoutModelData = TL.of(section.getString("blockedItemWithoutModelData", "<error>This item is blocked from vaults."));
+            this.translations.blockedItemWithEnchantments = TL.of(section.getString("blockedItemWithEnchantments", "<error>This item's enchantments are blocked from vaults."));
+            this.translations.signsDisabled = TL.of(section.getString("signsDisabled", "<error>Vault signs are currently disabled."));
+            this.translations.vaultUpdated = TL.of(section.getString("vaultUpdated", "<normal>This vault has been updated on another server. Please reopen it."));
+        }
     }
 
     @Comment("https://docs.adventure.kyori.net/minimessage.html#format")
@@ -373,6 +434,10 @@ public class Translation {
 
     public @NonNull TL signsDisabled() {
         return this.translations.signsDisabled;
+    }
+
+    public @NonNull TL vaultUpdated() {
+        return this.translations.vaultUpdated;
     }
 
     public @NonNull Map<String, String> colorMappings() {

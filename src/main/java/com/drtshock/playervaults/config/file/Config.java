@@ -113,11 +113,124 @@ public class Config {
             }
         }
 
+        public class MySQL {
+            @Comment("MySQL/MariaDB connection settings")
+            private boolean enabled = false;
+            private String host = "localhost";
+            private int port = 3306;
+            private String database = "playervaults";
+            private String username = "root";
+            private String password = "password";
+            @Comment("Connection pool settings")
+            private int poolSize = 10;
+            private int maxLifetime = 1800000;
+            private int connectionTimeout = 5000;
+
+            public boolean isEnabled() {
+                return this.enabled;
+            }
+
+            public String getHost() {
+                return this.host;
+            }
+
+            public int getPort() {
+                return this.port;
+            }
+
+            public String getDatabase() {
+                return this.database;
+            }
+
+            public String getUsername() {
+                return this.username;
+            }
+
+            public String getPassword() {
+                return this.password;
+            }
+
+            public int getPoolSize() {
+                return this.poolSize;
+            }
+
+            public int getMaxLifetime() {
+                return this.maxLifetime;
+            }
+
+            public int getConnectionTimeout() {
+                return this.connectionTimeout;
+            }
+        }
+
+        public class Redis {
+            @Comment("""
+                    Redis settings for cross-server synchronization
+                     Enable this to sync vaults across multiple servers in real-time""")
+            private boolean enabled = false;
+            private String host = "localhost";
+            private int port = 6379;
+            private String password = "";
+            @Comment("Redis database index (0-15)")
+            private int database = 0;
+            @Comment("Cache expiration time in seconds (0 = no expiration)")
+            private int cacheExpiration = 300;
+            @Comment("Connection pool settings")
+            private int maxConnections = 20;
+            private int timeout = 2000;
+
+            public boolean isEnabled() {
+                return this.enabled;
+            }
+
+            public String getHost() {
+                return this.host;
+            }
+
+            public int getPort() {
+                return this.port;
+            }
+
+            public String getPassword() {
+                return this.password;
+            }
+
+            public int getDatabase() {
+                return this.database;
+            }
+
+            public int getCacheExpiration() {
+                return this.cacheExpiration;
+            }
+
+            public int getMaxConnections() {
+                return this.maxConnections;
+            }
+
+            public int getTimeout() {
+                return this.timeout;
+            }
+        }
+
         private FlatFile flatFile = new FlatFile();
+        private MySQL mysql = new MySQL();
+        private Redis redis = new Redis();
+        @Comment("""
+                Storage type: flatfile, mysql
+                 - flatfile: Store vaults in YAML files (default, single server)
+                 - mysql: Store vaults in MySQL/MariaDB (recommended for multi-server)""")
         private String storageType = "flatfile";
 
         public FlatFile getFlatFile() {
             return this.flatFile;
+        }
+
+        public MySQL getMySQL() {
+            return this.mysql;
+        }
+
+        public Redis getRedis() {
+            return this.redis;
         }
 
         public String getStorageType() {
@@ -132,6 +245,13 @@ public class Config {
             Discord server: https://discordapp.com/invite/JZcWDEt/
             Made with love <3""")
     private boolean aPleasantHello = true;
+
+    @Comment("""
+            Language
+             Set the language file to use for messages.
+             Available languages: en (English), it (Italian)
+             The plugin will load lang/<language>.yml""")
+    private String language = "en";
 
     @Comment("""
             Debug Mode
@@ -175,6 +295,64 @@ public class Config {
     @Comment("Storage option. Currently only flatfile, but soon more! :)")
     private Storage storage = new Storage();
 
+    public void loadFromYaml(FileConfiguration config) {
+        this.language = config.getString("language", "en");
+        this.debug = config.getBoolean("debug", false);
+        this.defaultVaultRows = config.getInt("defaultVaultRows", 6);
+        this.signs = config.getBoolean("signs", false);
+
+        // Economy
+        this.economy.enabled = config.getBoolean("economy.enabled", false);
+        this.economy.feeToCreate = config.getDouble("economy.feeToCreate", 100.0);
+        this.economy.feeToOpen = config.getDouble("economy.feeToOpen", 10.0);
+        this.economy.refundOnDelete = config.getDouble("economy.refundOnDelete", 50.0);
+
+        // Item blocking
+        this.itemBlocking.enabled = config.getBoolean("itemBlocking.enabled", true);
+        this.itemBlocking.list = config.getStringList("itemBlocking.list");
+        if (this.itemBlocking.list == null || this.itemBlocking.list.isEmpty()) {
+            this.itemBlocking.list = new ArrayList<>();
+            this.itemBlocking.list.add("PUMPKIN");
+        }
+        this.itemBlocking.enchantmentsBlocked = config.getStringList("itemBlocking.enchantmentsBlocked");
+        if (this.itemBlocking.enchantmentsBlocked == null) {
+            this.itemBlocking.enchantmentsBlocked = new ArrayList<>();
+        }
+
+        // Purge
+        this.purge.enabled = config.getBoolean("purge.enabled", false);
+        this.purge.daysSinceLastEdit = config.getInt("purge.daysSinceLastEdit", 30);
+
+        // Max vault amount
+        this.maxVaultAmountPermTest = config.getInt("maxVaultAmountPermTest", 99);
+
+        // Storage
+        this.storage.storageType = config.getString("storage.storageType", "flatfile");
+        this.storage.flatFile.backups = config.getBoolean("storage.flatFile.backups", true);
+
+        // MySQL
+        this.storage.mysql.enabled = config.getBoolean("storage.mysql.enabled", false);
+        this.storage.mysql.host = config.getString("storage.mysql.host", "localhost");
+        this.storage.mysql.port = config.getInt("storage.mysql.port", 3306);
+        this.storage.mysql.database = config.getString("storage.mysql.database", "playervaults");
+        this.storage.mysql.username = config.getString("storage.mysql.username", "root");
+        this.storage.mysql.password = config.getString("storage.mysql.password", "password");
+        this.storage.mysql.poolSize = config.getInt("storage.mysql.poolSize", 10);
+        this.storage.mysql.maxLifetime = config.getInt("storage.mysql.maxLifetime", 1800000);
+        this.storage.mysql.connectionTimeout = config.getInt("storage.mysql.connectionTimeout", 5000);
+
+        // Redis
+        this.storage.redis.enabled = config.getBoolean("storage.redis.enabled", false);
+        this.storage.redis.host = config.getString("storage.redis.host", "localhost");
+        this.storage.redis.port = config.getInt("storage.redis.port", 6379);
+        this.storage.redis.password = config.getString("storage.redis.password", "");
+        this.storage.redis.database = config.getInt("storage.redis.database", 0);
+        this.storage.redis.cacheExpiration = config.getInt("storage.redis.cacheExpiration", 300);
+        this.storage.redis.maxConnections = config.getInt("storage.redis.maxConnections", 20);
+        this.storage.redis.timeout = config.getInt("storage.redis.timeout", 2000);
+    }
+
+    @Deprecated
     public void setFromConfig(Logger l, FileConfiguration c) {
         l.info("Importing old configuration...");
         l.info("debug = " + (this.debug = c.getBoolean("debug", false)));
@@ -195,6 +373,10 @@ public class Config {
         l.info(" days since last edit = " + (this.purge.daysSinceLastEdit = c.getInt("cleanup.lastEdit", 30)));
         l.info("flatfile storage backups = " + (this.storage.flatFile.backups = c.getBoolean("backups.enabled", true)));
         l.info("max vault amount to test via perms = " + (this.maxVaultAmountPermTest = c.getInt("max-vault-amount-perm-to-test", 99)));
+    }
+
+    public String getLanguage() {
+        return this.language;
     }
 
     public boolean isDebug() {

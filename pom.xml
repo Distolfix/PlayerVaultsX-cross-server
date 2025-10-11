@@ -22,6 +22,8 @@
                 <includes>
                     <include>credit/*.txt</include>
                     <include>plugin.yml</include>
+                    <include>config.yml</include>
+                    <include>lang/*.yml</include>
                 </includes>
             </resource>
         </resources>
@@ -63,6 +65,18 @@
                         <relocation>
                             <pattern>dev.kitteh</pattern>
                             <shadedPattern>com.drtshock.playervaults.lib.dev.kitteh</shadedPattern>
+                        </relocation>
+                        <relocation>
+                            <pattern>redis.clients.jedis</pattern>
+                            <shadedPattern>com.drtshock.playervaults.lib.redis.clients.jedis</shadedPattern>
+                        </relocation>
+                        <relocation>
+                            <pattern>com.zaxxer.hikari</pattern>
+                            <shadedPattern>com.drtshock.playervaults.lib.com.zaxxer.hikari</shadedPattern>
+                        </relocation>
+                        <relocation>
+                            <pattern>org.mariadb</pattern>
+                            <shadedPattern>com.drtshock.playervaults.lib.org.mariadb</shadedPattern>
                         </relocation>
                     </relocations>
                 </configuration>
@@ -230,6 +244,24 @@
             <artifactId>checker-qual</artifactId>
             <version>3.3.0</version>
             <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>redis.clients</groupId>
+            <artifactId>jedis</artifactId>
+            <version>5.2.0</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+            <version>5.1.0</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mariadb.jdbc</groupId>
+            <artifactId>mariadb-java-client</artifactId>
+            <version>3.3.3</version>
+            <scope>compile</scope>
         </dependency>
     </dependencies>
 </project>

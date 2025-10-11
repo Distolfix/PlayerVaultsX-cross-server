@@ -1,0 +1,47 @@
+# PlayerVaultsX - File Lingua Italiana
+# https://docs.adventure.kyori.net/minimessage.html#format
+
+# Mappatura colori - puoi personalizzare questi colori
+colorMappings:
+  error: 'red'
+  normal: 'white'
+  info: 'green'
+
+# Prefisso titolo per tutti i messaggi
+placeholders:
+  title: '<dark_red>[<normal>PlayerVaults<dark_red>]: '
+
+# Tutti i messaggi del plugin
+translations:
+  openVault: '<normal>Apertura vault <info><vault></info>'
+  openOtherVault: '<normal>Apertura vault <info><vault></info> di <info><player></info>'
+  invalidArgs: '<error>Argomenti non validi!'
+  deleteVault: '<normal>Vault <info><vault></info> eliminato'
+  deleteOtherVault: '<normal>Vault <info><vault></info> <normal>di <info><player></info> eliminato'
+  deleteOtherVaultAll: '<dark_red>Eliminati tutti i vault appartenenti a <info><player></info>'
+  playerOnly: '<error>Scusa, ma questo comando può essere eseguito solo da un giocatore!'
+  mustBeNumber: '<error>Devi specificare un numero valido.'
+  noPerms: '<error>Non hai il permesso per fare questo!'
+  insufficientFunds: '<error>Non hai abbastanza soldi per questo!'
+  refundAmount: '<normal>Ti sono stati rimborsati <info><price></info> per aver eliminato quel vault.'
+  costToCreate: '<normal>Ti sono stati addebitati <info><price></info> per la creazione di un vault.'
+  costToOpen: '<normal>Ti sono stati addebitati <info><price></info> per l''apertura del vault.'
+  vaultDoesNotExist: '<error>Quel vault non esiste!'
+  clickASign: '<normal>Ora clicca su un cartello!'
+  notASign: '<error>Devi cliccare su un cartello!'
+  setSign: '<normal>Hai impostato con successo un cartello di accesso a PlayerVault!'
+  existingVaults: '<normal><player> ha i vault: <info><vault></info>'
+  vaultTitle: '<dark_red>Vault #<vault>'
+  openWithSign: '<normal>Apertura vault <info><vault></info> di <info><player></info>'
+  noOwnerFound: '<error>Impossibile trovare il proprietario del vault: <info><player></info>'
+  convertPluginNotFound: '<error>Nessun convertitore trovato per quel plugin.'
+  convertComplete: '<normal>Convertiti <info><count></info> giocatori a PlayerVaults.'
+  convertBackground: '<normal>La conversione è stata avviata in background. Controlla la console per aggiornamenti.'
+  locked: '<error>I vault sono attualmente bloccati durante la conversione. Riprova tra un momento!'
+  help: '/pv <numero>'
+  blockedItem: '<gold><item></gold> <error>è bloccato nei vault.'
+  blockedItemWithModelData: '<error>Questo oggetto è bloccato nei vault.'
+  blockedItemWithoutModelData: '<error>Questo oggetto è bloccato nei vault.'
+  blockedItemWithEnchantments: '<error>Gli incantesimi di questo oggetto sono bloccati nei vault.'
+  signsDisabled: '<error>I cartelli dei vault sono attualmente disabilitati.'
+  vaultUpdated: '<normal>Questo vault è stato aggiornato su un altro server. Per favore riaprilo.'

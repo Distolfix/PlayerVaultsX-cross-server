@@ -1,0 +1,99 @@
+# PlayerVaultsX Configuration File
+# https://www.spigotmc.org/resources/51204/
+
+# Language
+# Set the language file to use for messages.
+# Available languages: en (English), it (Italian)
+# The plugin will load lang/<language>.yml
+language: en
+
+# Debug Mode
+# This will print everything the plugin is doing to console.
+# You should only enable this if you're working with a contributor to fix something.
+debug: false
+
+# Vault Rows
+# Can be 1 through 6. Default: 6
+defaultVaultRows: 6
+
+# Signs
+# This will determine whether vault signs are enabled.
+# If you don't know what this is or if it's for you, see the resource page.
+signs: false
+
+# Economy Settings
+# These are all of the settings for the economy integration. (Requires Vault)
+# Bypass permission is: playervaults.free
+economy:
+  enabled: false
+  feeToCreate: 100.0
+  feeToOpen: 10.0
+  refundOnDelete: 50.0
+
+# Blocked Items
+# This will allow you to block specific materials from vaults.
+# Bypass permission is: playervaults.bypassblockeditems
+itemBlocking:
+  enabled: true
+  # Material list for blocked items (does not support ID's), only effective if the feature is enabled.
+  # If you don't know material names: https://hub.spigotmc.org/javadocs/bukkit/org/bukkit/Material.html
+  # Also, if you add "BLOCK_ALL_WITH_CUSTOM_MODEL_DATA" or "BLOCK_ALL_WITHOUT_CUSTOM_MODEL_DATA"
+  # then either all items with custom model data will be blocked, or all items without custom model data will be blocked.
+  list:
+    - PUMPKIN
+  # Enchantments to block from entering a vault at all.
+  enchantmentsBlocked: []
+
+# Cleanup/Purge System
+# Enabling this will purge vaults that haven't been touched in the specified time frame.
+# Reminder: This is only checked during startup.
+#           This will not lag your server or touch the backups folder.
+purge:
+  enabled: false
+  # Time, in days, since last edit
+  daysSinceLastEdit: 30
+
+# Maximum Vault Amount Permission Test
+# Sets the highest vault amount this plugin will test perms for
+maxVaultAmountPermTest: 99
+
+# Storage Options
+storage:
+  # Storage type: flatfile, mysql
+  # - flatfile: Store vaults in YAML files (default, single server)
+  # - mysql: Store vaults in MySQL/MariaDB (recommended for multi-server)
+  storageType: flatfile
+
+  # Flatfile Storage Settings
+  flatFile:
+    # Backups
+    # Enabling this will create backups of vaults automagically.
+    backups: true
+
+  # MySQL/MariaDB Storage Settings
+  mysql:
+    enabled: false
+    host: localhost
+    port: 3306
+    database: playervaults
+    username: root
+    password: password
+    # Connection pool settings
+    poolSize: 10
+    maxLifetime: 1800000
+    connectionTimeout: 5000
+
+  # Redis Settings for Cross-Server Synchronization
+  # Enable this to sync vaults across multiple servers in real-time
+  redis:
+    enabled: false
+    host: localhost
+    port: 6379
+    password: ''
+    # Redis database index (0-15)
+    database: 0
+    # Cache expiration time in seconds (0 = no expiration)
+    cacheExpiration: 300
+    # Connection pool settings
+    maxConnections: 20
+    timeout: 2000

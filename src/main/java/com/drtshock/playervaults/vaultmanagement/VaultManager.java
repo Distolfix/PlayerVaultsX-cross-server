@@ -68,11 +68,26 @@ public class VaultManager {
      * @param number The vault number.
      */
     public void saveVault(Inventory inventory, String target, int number) {
-        YamlConfiguration yaml = getPlayerVaultFile(target, true);
         int size = VaultOperations.getMaxVaultSize(target);
         String serialized = CardboardBoxSerialization.toStorage(inventory, target);
-        yaml.set(String.format(VAULTKEY, number), serialized);
-        saveFileSync(target, yaml);
+
+        // Check storage type
+        if (plugin.getConf().getStorage().getStorageType().equalsIgnoreCase("mysql") &&
+                DatabaseManager.getInstance() != null && DatabaseManager.getInstance().isEnabled()) {
+            // Save to MySQL
+            DatabaseManager.getInstance().saveVault(target, number, serialized);
+
+            // Cache in Redis if enabled
+            if (RedisManager.getInstance() != null && RedisManager.getInstance().isEnabled()) {
+                RedisManager.getInstance().cacheVault(target, number, serialized);
+                RedisManager.getInstance().publishVaultUpdate(target, number);
+            }
+        } else {
+            // Fallback to file storage
+            YamlConfiguration yaml = getPlayerVaultFile(target, true);
+            yaml.set(String.format(VAULTKEY, number), serialized);
+            saveFileSync(target, yaml);
+        }
     }
 
     /**
@@ -161,7 +176,35 @@ public class VaultManager {
     private Inventory getInventory(InventoryHolder owner, String ownerName, YamlConfiguration playerFile, int size, int number, String title) {
         Inventory inventory = Bukkit.createInventory(owner, size, title);
 
-        String data = playerFile.getString(String.format(VAULTKEY, number));
+        String data = null;
+
+        // Try to load from storage based on configuration
+        if (plugin.getConf().getStorage().getStorageType().equalsIgnoreCase("mysql") &&
+                DatabaseManager.getInstance() != null && DatabaseManager.getInstance().isEnabled()) {
+            // Try Redis cache first
+            if (RedisManager.getInstance() != null && RedisManager.getInstance().isEnabled()) {
+                data = RedisManager.getInstance().getCachedVault(ownerName, number);
+                if (data != null) {
+                    PlayerVaults.debug("Loaded vault from Redis cache");
+                }
+            }
+
+            // If not in cache, load from MySQL
+            if (data == null) {
+                data = DatabaseManager.getInstance().loadVault(ownerName, number);
+                if (data != null) {
+                    PlayerVaults.debug("Loaded vault from MySQL");
+                    // Cache it in Redis for future use
+                    if (RedisManager.getInstance() != null && RedisManager.getInstance().isEnabled()) {
+                        RedisManager.getInstance().cacheVault(ownerName, number, data);
+                    }
+                }
+            }
+        } else {
+            // Fallback to file storage
+            data = playerFile.getString(String.format(VAULTKEY, number));
+        }
+
         ItemStack[] deserialized = CardboardBoxSerialization.fromStorage(data, ownerName);
         if (deserialized == null) {
             PlayerVaults.debug("Loaded vault for " + ownerName + " as null");
@@ -210,6 +253,11 @@ public class VaultManager {
      * @return true if the vault file and vault number exist in that file, otherwise false.
      */
     public boolean vaultExists(String holder, int number) {
+        if (plugin.getConf().getStorage().getStorageType().equalsIgnoreCase("mysql") &&
+                DatabaseManager.getInstance() != null && DatabaseManager.getInstance().isEnabled()) {
+            return DatabaseManager.getInstance().vaultExists(holder, number);
+        }
+
         File file = new File(directory, holder + ".yml");
         if (!file.exists()) {
             return false;
@@ -225,6 +273,11 @@ public class VaultManager {
      * @return a set of Integers, which are player's vaults' numbers (fuck grammar).
      */
     public Set<Integer> getVaultNumbers(String holder) {
+        if (plugin.getConf().getStorage().getStorageType().equalsIgnoreCase("mysql") &&
+                DatabaseManager.getInstance() != null && DatabaseManager.getInstance().isEnabled()) {
+            return DatabaseManager.getInstance().getVaultNumbers(holder);
+        }
+
         Set<Integer> vaults = new HashSet<>();
         YamlConfiguration file = getPlayerVaultFile(holder, true);
         if (file == null) {
@@ -246,8 +299,16 @@ public class VaultManager {
     }
 
     public void deleteAllVaults(String holder) {
-        removeCachedPlayerVaultFile(holder);
-        deletePlayerVaultFile(holder);
+        if (plugin.getConf().getStorage().getStorageType().equalsIgnoreCase("mysql") &&
+                DatabaseManager.getInstance() != null && DatabaseManager.getInstance().isEnabled()) {
+            DatabaseManager.getInstance().deleteAllVaults(holder);
+            if (RedisManager.getInstance() != null && RedisManager.getInstance().isEnabled()) {
+                RedisManager.getInstance().invalidateAllCache(holder);
+            }
+        } else {
+            removeCachedPlayerVaultFile(holder);
+            deletePlayerVaultFile(holder);
+        }
     }
 
     /**
@@ -261,20 +322,29 @@ public class VaultManager {
         new BukkitRunnable() {
             @Override
             public void run() {
-                File file = new File(directory, holder + ".yml");
-                if (!file.exists()) {
-                    return;
-                }
-
-                YamlConfiguration playerFile = YamlConfiguration.loadConfiguration(file);
-                if (file.exists()) {
-                    playerFile.set(String.format(VAULTKEY, number), null);
-                    if (cachedVaultFiles.containsKey(holder)) {
-                        cachedVaultFiles.put(holder, playerFile);
+                if (plugin.getConf().getStorage().getStorageType().equalsIgnoreCase("mysql") &&
+                        DatabaseManager.getInstance() != null && DatabaseManager.getInstance().isEnabled()) {
+                    DatabaseManager.getInstance().deleteVault(holder, number);
+                    if (RedisManager.getInstance() != null && RedisManager.getInstance().isEnabled()) {
+                        RedisManager.getInstance().invalidateCache(holder, number);
+                        RedisManager.getInstance().publishVaultUpdate(holder, number);
                     }
-                    try {
-                        playerFile.save(file);
-                    } catch (IOException ignored) {
+                } else {
+                    File file = new File(directory, holder + ".yml");
+                    if (!file.exists()) {
+                        return;
+                    }
+
+                    YamlConfiguration playerFile = YamlConfiguration.loadConfiguration(file);
+                    if (file.exists()) {
+                        playerFile.set(String.format(VAULTKEY, number), null);
+                        if (cachedVaultFiles.containsKey(holder)) {
+                            cachedVaultFiles.put(holder, playerFile);
+                        }
+                        try {
+                            playerFile.save(file);
+                        } catch (IOException ignored) {
+                        }
                     }
                 }
             }
