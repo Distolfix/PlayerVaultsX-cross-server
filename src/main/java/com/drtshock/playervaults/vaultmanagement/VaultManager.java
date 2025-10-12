@@ -112,14 +112,9 @@ public class VaultManager {
 
         YamlConfiguration playerFile = getPlayerVaultFile(player.getUniqueId().toString(), true);
         VaultHolder vaultHolder = new VaultHolder(number);
-        if (playerFile.getString(String.format(VAULTKEY, number)) == null) {
-            PlayerVaults.debug("No vault matching number");
-            Inventory inv = Bukkit.createInventory(vaultHolder, size, title);
-            vaultHolder.setInventory(inv);
-            return inv;
-        } else {
-            return getInventory(vaultHolder, player.getUniqueId().toString(), playerFile, size, number, title);
-        }
+
+        // Always use getInventory - it handles MySQL/Redis/file storage correctly
+        return getInventory(vaultHolder, player.getUniqueId().toString(), playerFile, size, number, title);
     }
 
     /**
