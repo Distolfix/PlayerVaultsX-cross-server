@@ -370,6 +370,10 @@ public class VaultManager {
         cachedVaultFiles.remove(holder);
     }
 
+    public void clearAllCache() {
+        cachedVaultFiles.clear();
+    }
+
     /**
      * Get the holder's vault file. Create if doesn't exist.
      *

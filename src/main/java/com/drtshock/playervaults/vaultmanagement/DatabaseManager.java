@@ -230,6 +230,26 @@ public class DatabaseManager {
         }
     }
 
+    public Set<String> getAllPlayerUUIDs() {
+        Set<String> uuids = new HashSet<>();
+        if (!enabled) return uuids;
+
+        String sql = "SELECT DISTINCT uuid FROM player_vaults";
+
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                uuids.add(rs.getString("uuid"));
+            }
+            PlayerVaults.debug("Found " + uuids.size() + " unique players in MySQL");
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Failed to retrieve player UUIDs from database!", e);
+        }
+
+        return uuids;
+    }
+
     public void close() {
         if (dataSource != null && !dataSource.isClosed()) {
             dataSource.close();

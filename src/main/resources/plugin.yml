@@ -33,6 +33,10 @@ commands:
   pvconsole:
     description: Console-only commands
     permission: playervaults.console
+  pvreset:
+    description: Reset player vaults (console only).
+    aliases: [vaultreset]
+    permission: playervaults.admin
 
 permissions:
   playervaults.admin:
